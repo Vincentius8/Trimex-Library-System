@@ -1,78 +1,8 @@
 <?php
-// Set session cookie lifetime
-$sessionLifetime = 30 * 24 * 60 * 60;
-ini_set('session.gc_maxlifetime', $sessionLifetime);
-session_set_cookie_params($sessionLifetime);
-session_start();
 
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: admin_login.php");
-    exit;
-}
+require_once __DIR__ . '/vendor/autoload.php';
 
-require_once 'db_connection.php'; // Defines $pdo
-$admin_id = $_SESSION['admin_id'];
-$message = "";
-
-try {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        // Approve password request
-        if (isset($_POST['approve_password_request_id'])) {
-            $req_id = intval($_POST['approve_password_request_id']);
-
-            $stmt = $pdo->prepare("SELECT user_id FROM password_requests WHERE request_id = :req_id");
-            $stmt->bindParam(':req_id', $req_id, PDO::PARAM_INT);
-            $stmt->execute();
-            $user = $stmt->fetch();
-
-            if ($user && isset($user['user_id'])) {
-                $user_id = $user['user_id'];
-
-                // Generate temporary password
-                $tempPassword = substr(str_shuffle("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"), 0, 10);
-                $hashedPassword = password_hash($tempPassword, PASSWORD_DEFAULT);
-
-                // Update user's password
-                $stmt = $pdo->prepare("UPDATE users SET password = :password WHERE user_id = :user_id");
-                $stmt->bindParam(':password', $hashedPassword);
-                $stmt->bindParam(':user_id', $user_id, PDO::PARAM_INT);
-                $stmt->execute();
-
-                // Mark the request as approved
-                $stmt = $pdo->prepare("UPDATE password_requests SET status = 'approved' WHERE request_id = :req_id");
-                $stmt->bindParam(':req_id', $req_id, PDO::PARAM_INT);
-                $stmt->execute();
-
-                $message = "Request approved. Temporary password: $tempPassword";
-            } else {
-                $message = "Error: User not found for this request.";
-            }
-        }
-
-        // Decline password request
-        if (isset($_POST['decline_password_request_id'])) {
-            $req_id = intval($_POST['decline_password_request_id']);
-            $stmt = $pdo->prepare("UPDATE password_requests SET status = 'declined' WHERE request_id = :req_id");
-            $stmt->bindParam(':req_id', $req_id, PDO::PARAM_INT);
-            $stmt->execute();
-
-            $message = "Request declined.";
-        }
-    }
-
-    // Fetch pending password reset requests
-    $sql = "SELECT pr.request_id, u.library_id, u.firstname, u.lastname, pr.request_date, pr.status 
-            FROM password_requests pr
-            JOIN users u ON pr.user_id = u.user_id
-            WHERE pr.status = 'pending'";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute();
-    $passRequestsResult = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-} catch (PDOException $e) {
-    error_log("Error in password_request.php: " . $e->getMessage());
-    $message = "An error occurred while processing your request.";
-}
+extract((new Trimex\PasswordController())->passwordRequests(), EXTR_SKIP);
 ?>
 
 

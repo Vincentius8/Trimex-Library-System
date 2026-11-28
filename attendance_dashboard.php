@@ -1,6 +1,13 @@
 <?php
-require 'backend/attendance_dashboard_process.php';
-// rest of your frontend code here
+[
+    'admin_firstname' => $admin_firstname,
+    'admin_lastname' => $admin_lastname,
+    'selectedYear' => $selectedYear,
+    'monthLabels' => $monthLabels,
+    'attendanceData' => $attendanceData,
+    'monthlyTotals' => $monthlyTotals,
+    'roleTotals' => $roleTotals,
+] = require __DIR__ . '/backend/attendance_dashboard_process.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">

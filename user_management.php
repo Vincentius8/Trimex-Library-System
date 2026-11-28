@@ -132,7 +132,7 @@ require 'backend/user_management_process.php';
           type="button" 
           class="edit-button" 
           data-userid="<?php echo (int)$row['user_id']; ?>" 
-          data-rfid="<?php echo htmlspecialchars($row['rfid']); ?>"
+          data-rfid="<?php echo htmlspecialchars($row['rfid'] ?? ''); ?>"
         >
           Edit RFID
         </button>

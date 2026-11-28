@@ -1,58 +1,8 @@
 <?php
-require_once 'db_connection.php'; // Ensure $pdo is available
 
-$message = "";
+require_once __DIR__ . '/vendor/autoload.php';
 
-try {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        // Secure input
-        $library_id = trim($_POST['library_id']);
-
-        // Lookup user_id using Library ID
-        $stmt = $pdo->prepare("SELECT user_id FROM users WHERE library_id = :library_id");
-        $stmt->bindParam(':library_id', $library_id, PDO::PARAM_STR);
-        $stmt->execute();
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        $stmt = null;
-
-        if ($user) {
-            $user_id = $user['user_id'];
-
-            // Check for existing pending reset request
-            $stmt = $pdo->prepare("
-                SELECT COUNT(*) FROM password_requests 
-                WHERE user_id = :user_id AND status = 'pending'
-            ");
-            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_INT);
-            $stmt->execute();
-            $pendingCount = $stmt->fetchColumn();
-            $stmt = null;
-
-            if ($pendingCount > 0) {
-                $message = "The reset password request is already submitted. Please wait for admin approval.";
-            } else {
-                // Insert password reset request
-                $stmt = $pdo->prepare("
-                    INSERT INTO password_requests (user_id, request_date, status)
-                    VALUES (:user_id, NOW(), 'pending')
-                ");
-                $stmt->bindParam(':user_id', $user_id, PDO::PARAM_INT);
-
-                if ($stmt->execute()) {
-                    $message = "Password reset request submitted. Please wait for admin approval, But go to the librarian first.";
-                } else {
-                    $message = "Error: Unable to submit your request.";
-                }
-                $stmt = null;
-            }
-        } else {
-            $message = "Library ID not found.";
-        }
-    }
-} catch (PDOException $e) {
-    error_log("Database error in forgot_password.php: " . $e->getMessage());
-    $message = "An error occurred while processing your request.";
-}
+extract((new Trimex\PasswordController())->forgotPassword(), EXTR_SKIP);
 ?>
 
 

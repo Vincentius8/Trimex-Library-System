@@ -1,18 +1,8 @@
 <?php
-session_start();
 
-// Siguraduhin na naka-login ang admin
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: admin_login.php");
-    exit;
-}
+require_once __DIR__ . '/vendor/autoload.php';
 
-// Include database connection
-require_once "db_connection.php";
-
-// Query para sa mga discarded na libro
-$sqlDiscarded = "SELECT * FROM books WHERE status = 'discarded'";
-$resultDiscarded = $conn->query($sqlDiscarded);
+extract((new Trimex\CatalogController())->discarded(), EXTR_SKIP);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -73,8 +63,8 @@ $resultDiscarded = $conn->query($sqlDiscarded);
       </tr>
     </thead>
     <tbody>
-      <?php if ($resultDiscarded && $resultDiscarded->num_rows > 0): ?>
-        <?php while ($row = $resultDiscarded->fetch_assoc()): ?>
+      <?php if ($resultDiscarded !== []): ?>
+        <?php foreach ($resultDiscarded as $row): ?>
           <tr>
             <td><?php echo htmlspecialchars($row['accession_no']); ?></td>
             <td><?php echo htmlspecialchars($row['call_no']); ?></td>
@@ -85,7 +75,7 @@ $resultDiscarded = $conn->query($sqlDiscarded);
             <td><?php echo htmlspecialchars($row['copyright']); ?></td>
             <td><?php echo htmlspecialchars($row['course']); ?></td>
           </tr>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
       <?php else: ?>
           <tr>
             <td colspan="8" style="text-align:center;">Walang discarded na libro.</td>
@@ -95,6 +85,3 @@ $resultDiscarded = $conn->query($sqlDiscarded);
   </table>
 </body>
 </html>
-<?php
-$conn->close();
-?>

@@ -1,11 +1,5 @@
 <?php
-require '../db_connection.php';
 
-if (isset($_GET['accession_no'])) {
-    $stmt = $pdo->prepare("SELECT title FROM books WHERE accession_no = ?");
-    $stmt->execute([$_GET['accession_no']]);
-    $book = $stmt->fetch();
+require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-    echo json_encode($book ?: []);
-}
-?>
+(new Trimex\CatalogController())->lookupBook();

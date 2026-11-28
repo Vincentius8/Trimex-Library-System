@@ -1,41 +1,8 @@
 <?php
-// Set the session cookie lifetime to 30 days
-$sessionLifetime = 30 * 24 * 60 * 60;
-ini_set('session.gc_maxlifetime', $sessionLifetime);
-session_set_cookie_params($sessionLifetime);
-session_start();
 
-// Ensure admin is logged in
-if (!isset($_SESSION['admin_id'])) {
-    header("Location: admin_login.php");
-    exit;
-}
+require_once __DIR__ . '/vendor/autoload.php';
 
-// Include PDO connection
-require_once "db_connection.php";
-
-$attendanceRecords = [];
-
-try {
-    // Use prepared statement (no params, but safer and standard)
-    $stmt = $pdo->prepare("
-        SELECT 
-            u.lastname,
-            u.firstname,
-            u.library_id,
-            u.role,
-            a.time_in,
-            a.time_out
-        FROM attendance a
-        JOIN users u ON a.user_id = u.user_id
-        ORDER BY a.time_in DESC
-    ");
-    $stmt->execute();
-    $attendanceRecords = $stmt->fetchAll();
-} catch (PDOException $e) {
-    error_log("Error fetching attendance records: " . $e->getMessage());
-    $attendanceRecords = [];
-}
+$attendanceRecords = (new Trimex\Attendance\AttendanceController())->records();
 ?>
 
 <!DOCTYPE html>

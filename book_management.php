@@ -333,10 +333,7 @@ input[type="file"]::-webkit-file-upload-button:hover {
       <div class="stats-container">
         <?php
 try {
-    $sqlStats = "SELECT course, COUNT(*) AS count FROM books GROUP BY course";
-    $stmtStats = $pdo->prepare($sqlStats);
-    $stmtStats->execute();
-    $resultStats = $stmtStats->fetchAll(PDO::FETCH_ASSOC);
+    $resultStats = $catalog->inventoryStats();
 
     if (count($resultStats) > 0) {
         foreach ($resultStats as $row) {

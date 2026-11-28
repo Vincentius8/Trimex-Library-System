@@ -1,64 +1,8 @@
 <?php
-require 'db_connection.php'; // Make sure $pdo is initialized here
 
-session_start();
-if (!isset($_SESSION['user_id'])) {
-    echo json_encode(["status" => "error", "message" => "User not logged in."]);
-    exit();
-}
+require_once __DIR__ . '/vendor/autoload.php';
 
-try {
-    if ($_SERVER["REQUEST_METHOD"] === "POST") {
-        $user_id = $_SESSION['user_id'];
-        $current_password = $_POST['current_password'] ?? '';
-        $new_password = $_POST['new_password'] ?? '';
-
-        if (empty($current_password) || empty($new_password)) {
-            $_SESSION['message'] = ["status" => "error", "text" => "❌ Please fill in all fields."];
-            header("Location: update_password.php");
-            exit();
-        }
-
-        // Fetch the current hashed password from the database
-        $stmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :user_id");
-        $stmt->execute([':user_id' => $user_id]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($user) {
-            $hashed_password = $user['password'];
-
-            // Verify current password
-            if (password_verify($current_password, $hashed_password)) {
-                // Hash new password
-                $new_hashed_password = password_hash($new_password, PASSWORD_DEFAULT);
-
-                // Update password
-                $updateStmt = $pdo->prepare("UPDATE users SET password = :new_password WHERE user_id = :user_id");
-                $updateSuccess = $updateStmt->execute([
-                    ':new_password' => $new_hashed_password,
-                    ':user_id' => $user_id
-                ]);
-
-                if ($updateSuccess) {
-                    $_SESSION['message'] = ["status" => "success", "text" => "✅ Password updated successfully!"];
-                } else {
-                    $_SESSION['message'] = ["status" => "error", "text" => "❌ Failed to update password. Please try again."];
-                }
-            } else {
-                $_SESSION['message'] = ["status" => "error", "text" => "❌ Incorrect current password."];
-            }
-        } else {
-            $_SESSION['message'] = ["status" => "error", "text" => "❌ User not found."];
-        }
-
-        header("Location: update_password.php");
-        exit();
-    }
-} catch (PDOException $e) {
-    $_SESSION['message'] = ["status" => "error", "text" => "❌ Database error: " . htmlspecialchars($e->getMessage())];
-    header("Location: update_password.php");
-    exit();
-}
+(new Trimex\PasswordController())->updatePassword();
 ?>
 
 <!DOCTYPE html>

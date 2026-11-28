@@ -1,5 +1,5 @@
 <?php
-session_start();
-session_destroy();
-header("Location: ../admin_login.php");
-exit;
+
+require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+(new Trimex\AuthController())->adminLogout();
